@@ -50,7 +50,8 @@ class Hebergement:
         # dans un attribut privé (préfixe « _ ») et marquer l'hébergement
         # comme libre.
         self.nom = nom 
-        self.localite = localite # seconde session
+        self.localite = localite 
+        self._code_reservation = code_reservation # seconde session
 
     # ------------------------------------------------------------------
     # Propriétés en lecture seule
