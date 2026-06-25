@@ -102,7 +102,7 @@ class CentraleReservation:
     @property
     def nombre_libres(self):
         # Nombre d'hébergements actuellement libres.
-        return len(self.hebergements_libres())
+        return sum(1 for h in self._hebergements if h.est_libre)
 
     # ------------------------------------------------------------------
     # Représentation

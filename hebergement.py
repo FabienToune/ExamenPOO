@@ -377,7 +377,7 @@ class EmplacementCamping(Hebergement):
         # Comme Hebergement.depuis_csv, mais avec un champ de plus
         # (la surface). Adapter le nombre de champs attendu.
         champs = ligne.split(';')
-        if len(champs) != 7:
+        if len(champs) != 6:
             raise ValueError("Format de ligne incorrect pour un emplacement de camping.")
         return cls(
             nom=champs[0],
