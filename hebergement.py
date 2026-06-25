@@ -49,7 +49,37 @@ class Hebergement:
         # Une fois TOUTES les vérifications passées : ranger chaque valeur
         # dans un attribut privé (préfixe « _ ») et marquer l'hébergement
         # comme libre.
-        ...
+        
+        # Verification des champs
+        #nom et localite doivent être des chaînes de caractères non vides
+        if not isinstance(nom, str) or not nom:
+            raise TypeError("Le nom doit être une chaîne de caractères non vide.")
+        if not isinstance(localite, str) or not localite:
+            raise TypeError("La localité doit être une chaîne de caractères non vide.")
+        if not self.code_valide(code_reservation):
+            raise ValueError("Le code de réservation n'est pas valide.")
+        # capacite_personnes doit être un entier (PAS un booléen) dans les bornes
+        if not isinstance(capacite_personnes, int):
+            raise TypeError("La capacité doit être un entier.")
+        if capacite_personnes <= 0:
+            raise ValueError("La capacité doit être un entier positif.")
+        if capacite_personnes > 50:
+            raise ValueError("La capacité ne peut pas dépasser 50.")
+        # annee_construction doit être un entier (PAS un booléen) dans les bornes
+        if not isinstance(annee_construction, int):
+            raise TypeError("L'année de construction doit être un entier.")
+        # si c'est un booléen, lever TypeError
+        if isinstance(annee_construction, bool):
+            raise TypeError("L'année de construction doit être un entier.")
+        if annee_construction < 1800 or annee_construction > 2026:
+            raise ValueError("L'année de construction doit être comprise entre 1800 et 2026.")
+
+        self._nom = nom
+        self._localite = localite
+        self._code_reservation = code_reservation
+        self._capacite_personnes = capacite_personnes
+        self._annee_construction = annee_construction
+        self._libre = True
 
     # ------------------------------------------------------------------
     # Propriétés en lecture seule
@@ -60,27 +90,27 @@ class Hebergement:
 
     @property
     def nom(self):
-        ...
+        return self._nom
 
     @property
     def localite(self):
-        ...
+        return self._localite
 
     @property
     def code_reservation(self):
-        ...
+        return self._code_reservation
 
     @property
     def capacite_personnes(self):
-        ...
+        return self._capacite_personnes
 
     @property
     def annee_construction(self):
-        ...
+        return self._annee_construction
 
     @property
     def libre(self):
-        ...
+        return self._libre
 
     # ------------------------------------------------------------------
     # Méthode statique
@@ -88,13 +118,15 @@ class Hebergement:
 
     @staticmethod
     def code_valide(chaine):
-        # Renvoyer True si « chaine » est un code de réservation valide,
-        # False sinon. Un code valide est une chaîne de caractères d'une
-        # longueur précise, composée uniquement de lettres et de chiffres.
-        # La longueur exacte et la nature des caractères sont fixées par
-        # les tests. Une valeur qui n'est même pas une chaîne renvoie False
-        # (et ne lève pas d'erreur).
-        ...
+        # Vérifier si la chaîne reçue est un code de réservation valide.
+        # Un code valide est une chaîne de 17 caractères, lettres et chiffres uniquement
+        if not isinstance(chaine, str):
+            return False
+        if len(chaine) != 17:
+            return False
+        if not chaine.isalnum():
+            return False
+        return True
 
     # ------------------------------------------------------------------
     # Constructeur alternatif
@@ -110,7 +142,11 @@ class Hebergement:
         # Important : utiliser cls(...) et NON Hebergement(...). C'est ce
         # qui permettra aux sous-classes (Gite, EmplacementCamping) de
         # réutiliser cette logique en créant le bon type.
-        ...
+        champs = ligne.split(';')
+        if len(champs) != 6:
+            raise ValueError("Format de ligne incorrect.")
+        nom, localite, code_reservation, capacite, annee, libre = champs
+        return cls(nom, localite, code_reservation, int(capacite), int(annee), bool(libre))
 
     # ------------------------------------------------------------------
     # Sérialisation (transformation en dictionnaire)
@@ -122,7 +158,15 @@ class Hebergement:
         # mémorise le nom de la classe : il servira plus tard à recréer le
         # bon type d'objet. Les noms exacts des clés sont donnés par les
         # tests.
-        ...
+        return {
+            "type": self.__class__.__name__,
+            "nom": self.nom,
+            "localite": self.localite,
+            "code_reservation": self.code_reservation,
+            "capacite_personnes": self.capacite_personnes,
+            "annee_construction": self.annee_construction,
+            "libre": self.libre
+        }
 
     @classmethod
     def from_dict(cls, donnees):
@@ -133,7 +177,16 @@ class Hebergement:
         # Pour restaurer l'état, passer par la MÉTHODE prévue (voir
         # _restaurer_etat), jamais en modifiant directement l'attribut
         # privé.
-        ...
+        hebergement = cls(
+            nom=donnees["nom"],
+            localite=donnees["localite"],
+            code_reservation=donnees["code_reservation"],
+            capacite_personnes=donnees["capacite_personnes"],
+            annee_construction=donnees["annee_construction"],
+            libre=donnees["libre"]
+        )
+        cls._restaurer_etat(hebergement, donnees)
+        return hebergement
 
     @staticmethod
     def _restaurer_etat(hebergement, donnees):
@@ -141,7 +194,8 @@ class Hebergement:
         # replacer dans cet état EN APPELANT la méthode métier prévue à cet
         # effet (et non en écrivant l'attribut privé « à la main »).
         # Cette aide est commune à toutes les sous-classes.
-        ...
+        if not donnees["libre"]:
+            hebergement.reserver()
 
     # ------------------------------------------------------------------
     # Méthodes métier (changement d'état)
@@ -150,19 +204,23 @@ class Hebergement:
     def reserver(self):
         # Faire passer l'hébergement de « libre » à « réservé ».
         # S'il est déjà réservé, lever ValueError.
-        ...
+        if not self._libre:
+            raise ValueError("L'hébergement est déjà réservé.")
+        self._libre = False
 
     def liberer(self):
         # Faire passer l'hébergement de « réservé » à « libre ».
         # S'il est déjà libre, lever ValueError.
-        ...
+        if self._libre:
+            raise ValueError("L'hébergement est déjà libre.")
+        self._libre = True
 
     def fiche_resume(self):
         # Renvoyer une courte description de la CAPACITÉ d'accueil.
         # Pour un hébergement générique, l'unité naturelle est la personne.
         # Le format exact est donné par les tests (voir l'énoncé pour un
         # exemple).
-        ...
+        return f"{self.nom} ({self.localite}) - Capacité: {self.capacite_personnes}"
 
     # ------------------------------------------------------------------
     # Représentations textuelles
@@ -171,13 +229,16 @@ class Hebergement:
     def __str__(self):
         # Texte lisible par un humain, qui mentionne notamment l'état
         # actuel (libre ou réservé). Format précisé par les tests/énoncé.
-        ...
+        return f"{self.nom} ({self.localite}) - {'Libre' if self._libre else 'Réservé'}"
 
     def __repr__(self):
         # Texte « technique » qui, recopié tel quel dans du code Python,
         # permettrait de reconstruire un hébergement équivalent. Format
         # précisé par les tests (il est vérifié qu'il est reconstructible).
-        ...
+        return (f"Hebergement(nom={self.nom!r}, localite={self.localite!r}, "
+                f"code_reservation={self.code_reservation!r}, "
+                f"capacite_personnes={self.capacite_personnes!r}, "
+                f"libre={self._libre!r})")
 
     # ------------------------------------------------------------------
     # Identité (égalité et hachage)
@@ -187,13 +248,15 @@ class Hebergement:
         # Deux hébergements sont égaux s'ils ont le MÊME code de
         # réservation. Si « autre » n'est pas un Hebergement, renvoyer
         # NotImplemented (et non False) pour laisser Python gérer le cas.
-        ...
+        if not isinstance(autre, Hebergement):
+            return NotImplemented
+        return self.code_reservation == autre.code_reservation
 
     def __hash__(self):
         # Doit être cohérent avec __eq__ : fondé sur le code de réservation.
         # (Nécessaire pour utiliser un hébergement dans un set ou comme clé
         # de dictionnaire.)
-        ...
+        return hash(self.code_reservation)
 
 
 class Gite(Hebergement):
@@ -212,47 +275,72 @@ class Gite(Hebergement):
         #    doit être un entier (PAS un booléen) strictement positif.
         #    Mauvais type -> TypeError ; mauvaise valeur -> ValueError.
         # 3) Ranger nombre_chambres dans un attribut privé.
-        ...
+        if not isinstance(nombre_chambres, int):
+            raise TypeError("Le nombre de chambres doit être un entier.")
+        if nombre_chambres <= 0 and not isinstance(nombre_chambres, bool):
+            raise ValueError("Le nombre de chambres doit être un entier strictement positif.")
+        super().__init__(nom, localite, code_reservation, capacite_personnes, annee_construction)
+        self._nombre_chambres = nombre_chambres
 
     @property
     def nombre_chambres(self):
-        ...
+        return self._nombre_chambres
 
     @classmethod
     def depuis_csv(cls, ligne):
         # Comme Hebergement.depuis_csv, mais avec un champ de plus
         # (le nombre de chambres). Adapter le nombre de champs attendu.
-        ...
+        champs = ligne.split(';')
+        if len(champs) != 7:
+            raise ValueError("Format de ligne incorrect pour un gîte.")
+        nom, localite, code_reservation, capacite, annee, libre, chambres = champs
+        return cls(nom, localite, code_reservation, int(capacite), int(annee), int(chambres))
 
     def to_dict(self):
         # ENRICHIR le dictionnaire du parent au lieu de tout réécrire :
         #   - récupérer le dictionnaire de base via super() ;
         #   - corriger le champ "type" ;
         #   - y ajouter le nombre de chambres.
-        ...
+        donnees = super().to_dict()
+        donnees["type"] = "gite"
+        donnees["nombre_chambres"] = self._nombre_chambres
+        return donnees
 
     @classmethod
     def from_dict(cls, donnees):
         # Recréer un gîte à partir d'un dictionnaire, puis restaurer son
         # état (même principe que pour Hebergement.from_dict).
-        ...
+        gite = cls(
+            nom=donnees["nom"],
+            localite=donnees["localite"],
+            code_reservation=donnees["code_reservation"],
+            capacite_personnes=donnees["capacite_personnes"],
+            annee_construction=donnees["annee_construction"],
+            nombre_chambres=donnees["nombre_chambres"]
+        )
+        cls._restaurer_etat(gite, donnees)
 
     def fiche_resume(self):
         # ENRICHISSEMENT : on REPREND la fiche de base (la capacité reste
         # pertinente pour un gîte) et on la complète avec le nombre de
         # chambres. Réutiliser le travail du parent via super(). Format
         # exact donné par les tests / l'énoncé.
-        ...
+        return f"{super().fiche_resume()} - Chambres: {self.nombre_chambres}"
 
     def __str__(self):
         # Reprendre le texte du parent et le compléter. Format donné par
         # les tests / l'énoncé.
-        ...
+        return f"{super().__str__()} - Chambres: {self.nombre_chambres}"
 
     def __repr__(self):
         # Comme pour Hebergement, mais en incluant le nombre de chambres.
         # Doit rester reconstructible.
-        ...
+        return (f"Gite(nom={self.nom!r}, localite={self.localite!r}, "
+                f"code_reservation={self.code_reservation!r}, "
+                f"capacite_personnes={self.capacite_personnes!r}, "
+                f"annee_construction={self.annee_construction!r}, "
+                f"nombre_chambres={self.nombre_chambres!r})"
+                )
 
 
 class EmplacementCamping(Hebergement):
@@ -274,41 +362,71 @@ class EmplacementCamping(Hebergement):
         #    Mauvais type -> TypeError ; mauvaise valeur -> ValueError.
         # 3) Ranger la surface dans un attribut privé, sous forme de
         #    nombre réel (float).
-        ...
+        if not isinstance(surface_m2, (int, float)):
+            raise TypeError("La surface doit être un nombre.")
+        if surface_m2 <= 0:
+            raise ValueError("La surface doit être un nombre strictement positif.")
+        self._surface_m2 = float(surface_m2)
 
     @property
     def surface_m2(self):
-        ...
+        return self._surface_m2
 
     @classmethod
     def depuis_csv(cls, ligne):
         # Comme Hebergement.depuis_csv, mais avec un champ de plus
         # (la surface). Adapter le nombre de champs attendu.
-        ...
+        champs = ligne.split(';')
+        if len(champs) != 7:
+            raise ValueError("Format de ligne incorrect pour un emplacement de camping.")
+        return cls(
+            nom=champs[0],
+            localite=champs[1],
+            code_reservation=champs[2],
+            capacite_personnes=int(champs[3]),
+            annee_construction=int(champs[4]),
+            surface_m2=float(champs[5])
+        )
 
     def to_dict(self):
         # ENRICHIR le dictionnaire du parent : récupérer la base via
         # super(), corriger "type", ajouter la surface.
-        ...
+        donnees = super().to_dict()
+        donnees["type"] = "emplacement_camping" 
+        donnees["surface_m2"] = self._surface_m2
+        return donnees
 
     @classmethod
     def from_dict(cls, donnees):
         # Recréer un emplacement à partir d'un dictionnaire, puis restaurer
         # son état.
-        ...
+        emplacement = cls(
+            nom=donnees["nom"],
+            localite=donnees["localite"],
+            code_reservation=donnees["code_reservation"],
+            capacite_personnes=donnees["capacite_personnes"],
+            annee_construction=donnees["annee_construction"],
+            surface_m2=donnees["surface_m2"]
+        )
+        return emplacement
 
     def fiche_resume(self):
         # REMPLACEMENT : ici on N'UTILISE PAS la fiche de base. On décrit
         # la surface de l'emplacement. Format exact donné par les tests /
         # l'énoncé (attention au nombre de décimales).
-        ...
+        return f"{self.nom} ({self.localite}) - Surface: {self.surface_m2:.1f} m²"
 
     def __str__(self):
         # Reprendre le texte du parent et le compléter avec la description
         # de l'emplacement. Format donné par les tests / l'énoncé.
-        ...
+        return f"{super().__str__()} - Surface: {self.surface_m2:.1f} m²"
 
     def __repr__(self):
         # Comme pour Hebergement, mais en incluant la surface. Doit rester
         # reconstructible.
-        ...
+        return (f"EmplacementCamping(nom={self.nom!r}, localite={self.localite!r}, "
+                f"code_reservation={self.code_reservation!r}, "
+                f"capacite_personnes={self.capacite_personnes!r}, "
+                f"annee_construction={self.annee_construction!r}, "
+                f"surface_m2={self.surface_m2!r})"
+                )
