@@ -25,7 +25,9 @@ from hebergement import Hebergement, Gite, EmplacementCamping
 # À COMPLÉTER : associez chaque valeur possible du champ "type" à la
 # classe correspondante.
 _FABRIQUES = {
-    ...
+    "Hebergement": Hebergement,
+    "Gite": Gite,
+    "EmplacementCamping": EmplacementCamping,
 }
 
 
@@ -36,7 +38,15 @@ def hebergement_depuis_dict(donnees):
     #   - si ce type est absent ou inconnu du registre -> ValueError ;
     #   - sinon, déléguer la reconstruction à la méthode from_dict de la
     #     classe trouvée dans le registre.
-    ...
+    if "type" not in donnees:
+        raise ValueError()
+    
+    type_nom = donnees["type"]
+    if type_nom not in _FABRIQUES:
+        raise ValueError()
+    
+    classe_cible = _FABRIQUES[type_nom]
+    return classe_cible.from_dict(donnees)
 
 
 # ----------------------------------------------------------------------
@@ -47,11 +57,15 @@ def sauvegarder_centrale_json(hebergements, chemin):
     # Transformer chaque hébergement en dictionnaire (chacun sait le faire
     # via to_dict, sans qu'on ait à tester son type), puis écrire la liste
     # obtenue dans le fichier « chemin » au format JSON.
-    ...
+    liste_dicts = [h.to_dict() for h in hebergements]
+    with open(chemin, "w", encoding="utf-8") as fichier:
+        json.dump(liste_dicts, fichier)
 
 
 def charger_centrale_json(chemin):
     # Lire le fichier JSON « chemin », puis reconstruire chaque hébergement
     # avec hebergement_depuis_dict. Renvoyer la liste des hébergements,
     # chacun ayant retrouvé son type exact d'origine.
-    ...
+    with open(chemin, "r", encoding="utf-8") as fichier:
+        liste_dicts = json.load(fichier)
+    return [hebergement_depuis_dict(d) for d in liste_dicts]
