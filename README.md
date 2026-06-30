@@ -370,7 +370,7 @@ Trois acquis d'apprentissage, qui doivent **tous** être atteints :
 - **AA3 — Justifier ses choix.** Vous savez expliquer vos décisions de
   conception (pourquoi une identité par code, pourquoi enrichir ici et
   remplacer là, pourquoi passer par l'API publique pour restaurer un
-  état…). Cet acquis se vérifie notamment à l'oral.
+  état…). Cet acquis a été vérifié tout au long de l'année, notamment à l'oral.
 
 Au-delà du seuil de réussite, la qualité du travail est appréciée selon
 quatre dimensions : la **cohérence** de l'ensemble, la **précision**
