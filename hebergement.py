@@ -49,7 +49,9 @@ class Hebergement:
         # Une fois TOUTES les vérifications passées : ranger chaque valeur
         # dans un attribut privé (préfixe « _ ») et marquer l'hébergement
         # comme libre.
-        ...
+        self.nom = nom 
+        self.localite = localite 
+        self._code_reservation = code_reservation # seconde session
 
     # ------------------------------------------------------------------
     # Propriétés en lecture seule
