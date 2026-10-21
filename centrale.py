@@ -27,7 +27,7 @@ class CentraleReservation:
     def __init__(self):
         # Préparer la collection interne qui gardera les hébergements dans
         # l'ordre où on les ajoute.
-        ...
+        self._hebergements = []
 
     # ------------------------------------------------------------------
     # Ajouter / retirer
@@ -40,13 +40,21 @@ class CentraleReservation:
         #     présent -> ValueError.
         # Astuce : « déjà présent ? » se teste élégamment avec
         # « hebergement in self » (une fois __contains__ écrit).
-        ...
+        if not isinstance(hebergement, Hebergement):
+            raise TypeError("Seuls les hébergements peuvent être ajoutés à la centrale.")
+        if hebergement in self:
+            raise ValueError("Cet hébergement est déjà présent dans la centrale.")
+        self._hebergements.append(hebergement)
 
     def retirer(self, hebergement):
         # Retirer un hébergement de la centrale.
         #   - refuser ce qui n'est pas un Hebergement -> TypeError ;
         #   - si l'hébergement n'est pas présent -> KeyError.
-        ...
+        if not isinstance(hebergement, Hebergement):
+            raise TypeError("Seuls les hébergements peuvent être retirés de la centrale.")
+        if hebergement not in self:
+            raise KeyError("L'hébergement n'est pas présent dans la centrale.")
+        self._hebergements.remove(hebergement)
 
     # ------------------------------------------------------------------
     # Protocole de conteneur
@@ -54,18 +62,24 @@ class CentraleReservation:
 
     def __len__(self):
         # Nombre d'hébergements actuellement dans la centrale.
-        ...
+        return len(self._hebergements)
 
     def __contains__(self, item):
         # Indiquer si « item » est présent. « item » peut être :
         #   - un Hebergement (comparé par code grâce à __eq__) ;
         #   - une chaîne de caractères (interprétée comme un code) ;
         #   - toute autre chose -> renvoyer False (sans lever d'erreur).
-        ...
+        if isinstance(item, Hebergement):
+            return any(h.code_reservation == item.code_reservation for h in self._hebergements)
+        elif isinstance(item, str):
+            return any(h.code_reservation == item for h in self._hebergements)
+        else:
+            return False
 
     def __iter__(self):
         # Permettre « for h in centrale: ... » dans l'ordre d'ajout.
-        ...
+        for h in self._hebergements:
+            yield h
 
     # ------------------------------------------------------------------
     # Méthodes métier
@@ -74,17 +88,21 @@ class CentraleReservation:
     def trouver_par_code(self, code_reservation):
         # Renvoyer l'hébergement portant ce code. Si aucun ne correspond,
         # lever KeyError.
-        ...
+        for h in self._hebergements:
+            if h.code_reservation == code_reservation:
+                return h
+        raise KeyError(f"Aucun hébergement trouvé avec le code {code_reservation}.")
 
     def hebergements_libres(self):
         # Renvoyer la liste des hébergements actuellement libres, dans
         # l'ordre d'ajout.
-        ...
+        return [h for h in self._hebergements if h.est_libre]
+    
 
     @property
     def nombre_libres(self):
         # Nombre d'hébergements actuellement libres.
-        ...
+        return sum(1 for h in self._hebergements if h.est_libre)
 
     # ------------------------------------------------------------------
     # Représentation
@@ -93,4 +111,4 @@ class CentraleReservation:
     def __repr__(self):
         # Texte court résumant la centrale (par exemple son nombre total
         # d'hébergements et son nombre de libres).
-        ...
+        return f"Centrale({len(self._hebergements)} hébergements, {self.nombre_libres} libres)"
